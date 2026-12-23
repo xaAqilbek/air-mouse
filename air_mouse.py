@@ -14,7 +14,7 @@ MODEL_PATH = os.path.join(BASE_DIR, "hand_landmarker.task")
 
 MARGIN = 0.15            # рабочая зона в кадре
 SMOOTHING = 5            # плавность курсора
-ENABLE_CLICK = True     # True включает клики, двойной клик и перетаскивание
+ENABLE_CLICK = True      # True включает клики, двойной клик и перетаскивание
 STABLE_FRAMES = 4        # сколько кадров подряд жест должен держаться, чтобы сработать
 ACTION_COOLDOWN = 0.4    # минимум секунд между кликами
 
@@ -64,10 +64,10 @@ landmarker = vision.HandLandmarker.create_from_options(options)
 
 cap = cv2.VideoCapture(0)
 prev_x, prev_y = pyautogui.position()
-active_mode = "STOP"        # режим, который программа считает текущим
-candidate_mode = "STOP"     # режим-кандидат (ещё проверяем, стабилен ли он)
-candidate_count = 0         # сколько кадров подряд держится кандидат
-dragging = False            # зажата ли сейчас кнопка мыши
+active_mode = "STOP"
+candidate_mode = "STOP"
+candidate_count = 0
+dragging = False
 last_action_time = 0.0
 start_time = time.monotonic()
 
@@ -93,9 +93,8 @@ try:
         if result.hand_landmarks:
             hand = result.hand_landmarks[0]
             index_tip = hand[8]
-            raw_mode = classify(hand)          # что видно в ЭТОМ кадре
+            raw_mode = classify(hand)
 
-            # --- Фильтр стабильности: жест должен продержаться несколько кадров ---
             if raw_mode == candidate_mode:
                 candidate_count += 1
             else:
@@ -107,7 +106,6 @@ try:
                 active_mode = candidate_mode
             changed = active_mode != previous_mode
 
-            # --- Движение курсора (в режимах MOVE и DRAG) ---
             if active_mode in ("MOVE", "DRAG") and raw_mode in ("MOVE", "DRAG"):
                 nx = (index_tip.x - MARGIN) / (1 - 2 * MARGIN)
                 ny = (index_tip.y - MARGIN) / (1 - 2 * MARGIN)
@@ -121,16 +119,15 @@ try:
                 pyautogui.moveTo(cur_x, cur_y)
                 prev_x, prev_y = cur_x, cur_y
 
-            # --- Действия мыши ---
             now = time.monotonic()
             if ENABLE_CLICK:
                 if dragging and active_mode != "DRAG":
-                    pyautogui.mouseUp()                       # отпускаем кнопку
+                    pyautogui.mouseUp()
                     dragging = False
 
-                if changed:                                   # действие только в момент смены жеста
+                if changed:
                     if active_mode == "DRAG":
-                        pyautogui.mouseDown()                 # зажимаем кнопку
+                        pyautogui.mouseDown()
                         dragging = True
                     elif active_mode == "CLICK" and now - last_action_time > ACTION_COOLDOWN:
                         pyautogui.click()
@@ -139,14 +136,12 @@ try:
                         pyautogui.doubleClick()
                         last_action_time = now
 
-            # --- Подсказки на экране ---
             color = COLORS[active_mode]
             cv2.circle(frame, (int(index_tip.x * w), int(index_tip.y * h)), 12, color, -1)
             label = f"Mode: {active_mode}" + ("  (HOLDING)" if dragging else "")
             cv2.putText(frame, label, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2)
 
         else:
-            # Руки нет в кадре: обязательно отпускаем кнопку, иначе она "залипнет"
             if dragging:
                 pyautogui.mouseUp()
                 dragging = False
@@ -166,7 +161,7 @@ except pyautogui.FailSafeException:
 
 finally:
     if dragging:
-        pyautogui.mouseUp()          # на выходе тоже отпускаем кнопку
+        pyautogui.mouseUp()
     cap.release()
     cv2.destroyAllWindows()
     landmarker.close()
