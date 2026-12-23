@@ -1,3 +1,4 @@
 mediapipe
 pyautogui
 keyboard
+pycaw
